@@ -1,0 +1,59 @@
+{
+  "tables": {
+    "users": {
+      "columns": {
+        "id": { "type": "integer", "primary_key": true, "generated": "always" },
+        "username": { "type": "text", "nullable": false, "unique": true },
+        "created_at": { "type": "timestamptz", "nullable": false, "default": "now()" }
+      }
+    },
+    "boards": {
+      "columns": {
+        "id": { "type": "integer", "primary_key": true, "generated": "always" },
+        "user_id": { "type": "integer", "nullable": false, "references": "users.id", "on_delete": "cascade", "unique": true },
+        "created_at": { "type": "timestamptz", "nullable": false, "default": "now()" }
+      },
+      "notes": "One board per user enforced by UNIQUE(user_id)."
+    },
+    "columns": {
+      "columns": {
+        "id": { "type": "integer", "primary_key": true, "generated": "always" },
+        "board_id": { "type": "integer", "nullable": false, "references": "boards.id", "on_delete": "cascade" },
+        "name": { "type": "text", "nullable": false },
+        "position": { "type": "integer", "nullable": false }
+      },
+      "constraints": ["unique(board_id, position)"],
+      "notes": "Five fixed columns seeded per board; names are renameable, columns cannot be added or removed in MVP."
+    },
+    "cards": {
+      "columns": {
+        "id": { "type": "integer", "primary_key": true, "generated": "always" },
+        "column_id": { "type": "integer", "nullable": false, "references": "columns.id", "on_delete": "cascade" },
+        "title": { "type": "text", "nullable": false },
+        "details": { "type": "text", "nullable": false, "default": "''" },
+        "position": { "type": "integer", "nullable": false },
+        "created_at": { "type": "timestamptz", "nullable": false, "default": "now()" },
+        "updated_at": { "type": "timestamptz", "nullable": false, "default": "now()" }
+      },
+      "constraints": ["unique(column_id, position)", "title <> '' after trim"],
+      "notes": "Position is a 0-based contiguous index within a column; moves renumber affected columns in one transaction."
+    },
+    "chat_messages": {
+      "columns": {
+        "id": { "type": "integer", "primary_key": true, "generated": "always" },
+        "user_id": { "type": "integer", "nullable": false, "references": "users.id", "on_delete": "cascade" },
+        "role": { "type": "text", "nullable": false, "check": "role in ('user', 'assistant')" },
+        "content": { "type": "text", "nullable": false },
+        "operations": { "type": "jsonb", "nullable": true },
+        "status": { "type": "text", "nullable": true, "check": "status in ('pending', 'applied', 'rejected')" },
+        "created_at": { "type": "timestamptz", "nullable": false, "default": "now()" }
+      },
+      "indexes": ["(user_id, created_at)"],
+      "notes": "Ordered by id/created_at ascending; assistant proposals store operations JSON and a status until applied or rejected."
+    }
+  },
+  "seed": {
+    "users": [{ "username": "user" }],
+    "board": "one board per seeded user with 5 columns (Backlog, To Do, In Progress, In Review, Done) and the existing 12 cards"
+  }
+}
